@@ -1,7 +1,7 @@
 // Runs only with CONTENT_SDK_LIVE=1 (see jest.config.ts). Public values only; no secrets.
 import { fetchPage } from "../../src/fetch-page";
 
-const baseUrl = "https://content-api-test.onrender.com";
+const baseUrl = "https://content-api-test-fra.onrender.com";
 const ids = { platformId: "listings", placementId: "latest" };
 
 describe("hosted test service", () => {
