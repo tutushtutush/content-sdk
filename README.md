@@ -34,7 +34,7 @@ window.contentSdk.q.push(["fetchPage", "latest", { limit: 5 }, (result) => show(
 const result = await window.contentSdk.fetchPage("latest", { limit: 5, tags: ["cars"] });
 ```
 
-The query is the one `fetchPage` takes (`limit`, `tags`, `languages`, `q`, `sort`, `cursor`); pass `page.nextCursor` back as `cursor` for the next page. Nothing here throws into your page: a bad call is a typed error in the result, a bad queue entry or a throwing callback is one console warning. All text in the result is untrusted; set it through your framework's escaping.
+The query is the one `fetchPage` takes (`limit`, `tags`, `languages`, `q`, `cursor`; `tags` also takes groups, see [Narrowing by groups of tags](#narrowing-by-groups-of-tags)); pass `page.nextCursor` back as `cursor` for the next page. Nothing here throws into your page: a bad call is a typed error in the result, a bad queue entry or a throwing callback is one console warning. All text in the result is untrusted; set it through your framework's escaping.
 
 The script only reads its own tag. It creates no element, injects no style, and sets no cookie or storage. Full contract: [specs/002-browser-loader/contracts/loader.md](specs/002-browser-loader/contracts/loader.md).
 
@@ -101,7 +101,7 @@ const result = await fetchPage(target, {
 });
 ```
 
-Each non-empty group is sent as its own `tag`, in the order you give. At most 3 non-empty groups of 50 tags each; empty groups are left out, so an empty filter needs no special case. A tag is 1 to 64 characters of `a-z 0-9 _ : -`. A list that mixes text and lists, a group that is not a list of text, a bad tag or too many groups is a `bad_query` error naming `tag`, without a request. One list behaves as it always did. A cursor belongs to the groups, in the order sent: keep both while paging, and the SDK keeps neither. The service decides what a placement filters on (a placement that does not list `tag` ignores every group), and a service older than content-api's spec 049 refuses a repeated `tag` with `bad_query`. The script tag takes the same option: `window.contentSdk.fetchPage("latest", { tags: [["place:none"], ["cars"]] })`, or queued.
+Each non-empty group is sent as its own `tag`, in the order you give. At most 3 non-empty groups of 50 tags each; empty groups are left out and not counted, so an empty filter needs no special case, but the list itself holds at most 50 entries. A tag is 1 to 64 characters of `a-z 0-9 _ : -`. A list that mixes text and lists, a group that is not a list of text, a bad tag or too many groups is a `bad_query` error naming `tag`, without a request. One list behaves as it always did. A cursor belongs to the groups, in the order sent: keep both while paging, and the SDK keeps neither. The service decides what a placement filters on (a placement that does not list `tag` ignores every group), and a service older than content-api's spec 049 refuses a repeated `tag` with `bad_query`. The script tag takes the same option: `window.contentSdk.fetchPage("latest", { tags: [["place:none"], ["cars"]] })`, or queued.
 
 `fetchPage` never throws or rejects. Every outcome is `{ ok: true, page }` or `{ ok: false, error }`. All text in an item (title, description, tags, addresses) is untrusted: set it through your framework's escaping, never build HTML from it.
 

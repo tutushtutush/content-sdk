@@ -287,6 +287,11 @@ describe("buildRequestUrl: tag groups (spec 011)", () => {
     expect(error(t, { tags: [["a"], ["b"], ["c"], ["d"]] }).fields).toEqual(["tag"]);
   });
 
+  it("holds the list of groups to 50 entries, empty or not (a size guard)", () => {
+    expect(tagsOf([...Array(49).fill([]), ["a"]])).toEqual(["a"]);
+    expect(error(t, { tags: [...Array(50).fill([]), ["a"]] }).fields).toEqual(["tag"]);
+  });
+
   it("accepts a group of 50 tags and refuses one of 51", () => {
     expect(tagsOf([Array(50).fill("a"), ["b"]])).toHaveLength(2);
     expect(error(t, { tags: [["b"], Array(51).fill("a")] }).fields).toEqual(["tag"]);

@@ -4,7 +4,7 @@
 
 **R2 Group limit checked by the SDK (owner, 2026-12-22).** More than 3 groups is `bad_query` naming `tag`, no request. Each group keeps the existing 50-tag and tag-rule checks.
 
-**R3 Do empty groups count toward the 3? Decision (recommended, owner may reverse): no, only non-empty groups count.** The service skips an empty occurrence, and the SDK leaves empty groups out, so what is sent never exceeds 3. Counting given groups would refuse a call the service would accept. Alternative: count all given (stricter, simpler to explain). Boundary tests cover both `[[a],[],[b],[c]]` (accepted) and four non-empty (refused).
+**R3 Do empty groups count toward the 3? Decision (recommended, owner may reverse): no, only non-empty groups count.** The service skips an empty occurrence, and the SDK leaves empty groups out, so what is sent never exceeds 3. Counting given groups would refuse a call the service would accept. Alternative: count all given (stricter, simpler to explain). The list itself is still capped at 50 entries, empty or not (R9c), so the cap is a guard on size, not on groups. Boundary tests cover both `[[a],[],[b],[c]]` (accepted) and four non-empty (refused).
 
 **R4 One list stays byte-identical.** `["a","b"]` (a list of text) takes the v0.9.0 path unchanged: one `tag`, comma-joined. `[]` sends none. A list of lists is a different shape, so no ambiguity. `[["a","b"]]` sends the same address as `["a","b"]`.
 

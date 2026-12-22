@@ -83,7 +83,7 @@ A platform that loads the SDK with the script tag calls the page-facing `fetchPa
 
 ### Edge Cases
 
-- Only non-empty groups count toward the limit of 3 (the SDK leaves empty groups out, as the service skips an empty occurrence; research R3, the owner may reverse it). An empty group is skipped, as the service skips an empty occurrence; all groups empty (or an empty list) means no `tag`, as an empty list does today.
+- Only non-empty groups count toward the limit of 3 (the SDK leaves empty groups out, as the service skips an empty occurrence; research R3, the owner may reverse it). The list itself holds at most 50 entries, empty or not (a size guard, research R9c). An empty group is skipped, as the service skips an empty occurrence; all groups empty (or an empty list) means no `tag`, as an empty list does today.
 - The order of the groups matters to the cursor (the service ties a cursor to the groups in the order sent), not to which items match; the SDK keeps the order given and never sorts or merges groups.
 - The same tag in two groups, or the same group twice, is passed through; the service judges it.
 - The platform's and the placement's own tag filters are the service's and are never counted in the caps; the SDK knows nothing of them.
