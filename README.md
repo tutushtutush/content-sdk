@@ -34,7 +34,7 @@ window.contentSdk.q.push(["fetchPage", "latest", { limit: 5 }, (result) => show(
 const result = await window.contentSdk.fetchPage("latest", { limit: 5, tags: ["cars"] });
 ```
 
-The query is the one `fetchPage` takes (`limit`, `tags`, `languages`, `q`, `cursor`); pass `page.nextCursor` back as `cursor` for the next page. Nothing here throws into your page: a bad call is a typed error in the result, a bad queue entry or a throwing callback is one console warning. All text in the result is untrusted; set it through your framework's escaping.
+The query is the one `fetchPage` takes (`limit`, `tags`, `languages`, `q`, `cursor`; `tags` also takes groups, see [Narrowing by groups of tags](#narrowing-by-groups-of-tags)); pass `page.nextCursor` back as `cursor` for the next page. Nothing here throws into your page: a bad call is a typed error in the result, a bad queue entry or a throwing callback is one console warning. All text in the result is untrusted; set it through your framework's escaping.
 
 The script only reads its own tag. It creates no element, injects no style, and sets no cookie or storage. Full contract: [specs/002-browser-loader/contracts/loader.md](specs/002-browser-loader/contracts/loader.md).
 
@@ -90,6 +90,19 @@ const next = await fetchPage(target, { q: "toyota corolla", limit: 10, cursor: p
 
 `q` is text of at most 100 characters after trimming (characters, not bytes). Empty or only spaces means no search, so an empty search box needs no special case. It is sent as typed. The service decides what matches and in what order (every word must match a word or the start of one, case is ignored, best match first), so the SDK only passes it on and returns the items as they come. A cursor belongs to the search it came from: pass the same `q` with it, or the service refuses it. A `q` that is not text or is too long is a `bad_query` error naming `q`, without a request; a text with no word in it is refused by the service the same way. The script tag takes the same option: `window.contentSdk.fetchPage("latest", { q: "toyota" })`, or queued.
 
+### Narrowing by groups of tags
+
+`tags` takes one list (an item with any of them matches) or a list of lists, one group each: an item must have at least one tag of every group. For example, any chosen place and any chosen category:
+
+```ts
+const result = await fetchPage(target, {
+  tags: [["place:city:addis-ababa", "place:none"], ["cars"]],
+  limit: 10,
+});
+```
+
+Each non-empty group is sent as its own `tag`, in the order you give. At most 3 non-empty groups of 50 tags each; empty groups are left out and not counted, so an empty filter needs no special case, but the list itself holds at most 50 entries. A tag is 1 to 64 characters of `a-z 0-9 _ : -`. A list that mixes text and lists, a group that is not a list of text, a bad tag or too many groups is a `bad_query` error naming `tag`, without a request. One list behaves as it always did. A cursor belongs to the groups, in the order sent: keep both while paging, and the SDK keeps neither. The service decides what a placement filters on (a placement that does not list `tag` ignores every group), and a service older than content-api's spec 049 refuses a repeated `tag` with `bad_query`. The script tag takes the same option: `window.contentSdk.fetchPage("latest", { tags: [["place:none"], ["cars"]] })`, or queued.
+
 `fetchPage` never throws or rejects. Every outcome is `{ ok: true, page }` or `{ ok: false, error }`. All text in an item (title, description, tags, addresses) is untrusted: set it through your framework's escaping, never build HTML from it.
 
 ### Sort
@@ -125,7 +138,7 @@ The script tag takes the same option: `window.contentSdk.fetchPage("latest", { s
 |---|---|
 | `unknown_placement` | 404: the platform or placement does not exist or is switched off |
 | `origin_not_allowed` | 403: the page's origin is not allowed for the platform |
-| `bad_query` | 422, or the SDK refused limit, tags, languages, q or cursor before sending; `fields` names them |
+| `bad_query` | 422, or the SDK refused limit, tags (a bad list or group), languages, q, sort or cursor before sending; `fields` names them |
 | `unavailable` | any other status (500, 503, ...) |
 | `network` | the request failed or was cancelled (`aborted: true` when your signal cancelled it) |
 | `contract_mismatch` | a 200 answer that does not match the contract |

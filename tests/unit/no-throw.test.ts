@@ -74,3 +74,35 @@ describe("fetchPage never throws or rejects", () => {
     expect(KINDS).toContain(result.error?.kind);
   });
 });
+
+describe("tag groups never throw (spec 011)", () => {
+  const getter = [["a"]];
+  Object.defineProperty(getter, 0, { get: () => { throw new Error("boom"); } });
+  const forms: Array<[string, unknown]> = [
+    ["a getter that throws", getter],
+    ["a proxy that throws", new Proxy([["a"]], { get() { throw new Error("boom"); } })],
+    ["a group that is a proxy that throws", [new Proxy(["a"], { get() { throw new Error("boom"); } })]],
+    ["a sparse list", Object.assign([], { length: 2, 1: ["a"] })],
+    ["a sparse group", [Object.assign([], { length: 2, 1: "a" })]],
+    ["a symbol", [[Symbol("a")]]],
+    ["a million groups", Array(1_000_000).fill(["a"])],
+    ["a mixed list", [["a"], "b"]],
+  ];
+
+  it("a frozen list is a valid value and sends", async () => {
+    const calls: string[] = [];
+    const fn = (async (url: string) => { calls.push(url); return { status: 200, text: async () => JSON.stringify({ items: [], next_cursor: null }) }; }) as unknown as typeof fetch;
+    const frozen = Object.freeze([Object.freeze(["a"]), Object.freeze(["b"])]);
+    expect(await fetchPage(target, { tags: frozen as never }, { fetch: fn })).toMatchObject({ ok: true });
+    expect(new URL(calls[0]).searchParams.getAll("tag")).toEqual(["a", "b"]);
+  });
+
+  it.each(forms)("%s is a bad_query and sends nothing", async (_label, tags) => {
+    const calls: unknown[] = [];
+    const fn = (async (...args: unknown[]) => { calls.push(args); return { status: 200, text: async () => "{}" }; }) as unknown as typeof fetch;
+    const result = (await fetchPage(target, { tags: tags as never }, { fetch: fn })) as { ok: boolean; error?: { kind: string; fields?: string[] } };
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatchObject({ kind: "bad_query", fields: ["tag"] });
+    expect(calls).toHaveLength(0);
+  });
+});

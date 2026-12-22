@@ -249,3 +249,84 @@ describe("buildRequestUrl: q (search)", () => {
     expect("error" in r && r.error.kind).toBe("bad_query");
   });
 });
+
+describe("buildRequestUrl: tag groups (spec 011)", () => {
+  const tagsOf = (tags: unknown) => url(t, { tags }).searchParams.getAll("tag");
+
+  it("sends one tag per group, in the order given, percent-encoded as before", () => {
+    const u = url(t, { tags: [["place:city:addis-ababa", "place:none"], ["cars"]] });
+    expect(u.search).toBe("?tag=place%3Acity%3Aaddis-ababa%2Cplace%3Anone&tag=cars");
+    expect(u.searchParams.getAll("tag")).toEqual(["place:city:addis-ababa,place:none", "cars"]);
+  });
+
+  it("sends three groups as three tags, and never sorts or merges them", () => {
+    expect(tagsOf([["z"], ["a"], ["m"]])).toEqual(["z", "a", "m"]);
+    expect(tagsOf([["a"], ["a"]])).toEqual(["a", "a"]);
+    expect(tagsOf([["b", "a"]])).toEqual(["b,a"]);
+  });
+
+  it("sends one group the same address as a plain list, which is the 0.9.0 address", () => {
+    expect(url(t, { tags: [["a", "b"]] }).href).toBe(url(t, { tags: ["a", "b"] }).href);
+    expect(url(t, { tags: ["cars", "for_sale"] }).search).toBe("?tag=cars%2Cfor_sale");
+  });
+
+  it("sends groups with limit, languages, q, sort and cursor, each in its own form", () => {
+    const u = url(t, { limit: 5, tags: [["a", "b"], ["c"]], languages: ["am"], q: "bike", sort: "newest", cursor: "c1" });
+    expect(u.searchParams.get("limit")).toBe("5");
+    expect(u.searchParams.getAll("tag")).toEqual(["a,b", "c"]);
+    expect([u.searchParams.get("language"), u.searchParams.get("q"), u.searchParams.get("sort"), u.searchParams.get("cursor")]).toEqual(["am", "bike", "newest", "c1"]);
+  });
+
+  it.each([[[]], [[[]]], [[[], []]]])("sends no tag for %j", (tags) => {
+    expect(url(t, { tags }).search).toBe("");
+  });
+
+  it("leaves empty groups out, and counts only the groups it sends", () => {
+    expect(tagsOf([["a"], [], ["b"]])).toEqual(["a", "b"]);
+    expect(tagsOf([["a"], [], ["b"], ["c"]])).toEqual(["a", "b", "c"]);
+    expect(error(t, { tags: [["a"], ["b"], ["c"], ["d"]] }).fields).toEqual(["tag"]);
+  });
+
+  it("holds the list of groups to 50 entries, empty or not (a size guard)", () => {
+    expect(tagsOf([...Array(49).fill([]), ["a"]])).toEqual(["a"]);
+    expect(error(t, { tags: [...Array(50).fill([]), ["a"]] }).fields).toEqual(["tag"]);
+  });
+
+  it("accepts a group of 50 tags and refuses one of 51", () => {
+    expect(tagsOf([Array(50).fill("a"), ["b"]])).toHaveLength(2);
+    expect(error(t, { tags: [["b"], Array(51).fill("a")] }).fields).toEqual(["tag"]);
+  });
+
+  it("refuses a bad tag in any group", () => {
+    for (const bad of ["Cars", "a b", "a,b", "", "x".repeat(65), "é"]) {
+      expect(error(t, { tags: [["ok"], [bad]] }).fields).toEqual(["tag"]);
+    }
+  });
+
+  it.each([
+    [[["a"], "b"]],
+    [["a", ["b"]]],
+    [[[["a"]]]],
+    [[null]],
+    [[5]],
+    [[{}]],
+    [[["a"], [1]]],
+    [[["a"], null]],
+    ["cars"],
+    [5],
+    [{}],
+    [null],
+  ])("refuses the form %j naming tag", (tags) => {
+    expect(error(t, { tags }).fields).toEqual(["tag"]);
+  });
+
+  it("refuses groups it cannot read, without throwing", () => {
+    const throwing = [["a"]];
+    Object.defineProperty(throwing, 0, { get: () => { throw new Error("boom"); } });
+    const proxy = new Proxy([["a"]], { get() { throw new Error("boom"); } });
+    expect(error(t, { tags: throwing }).fields).toEqual(["tag"]);
+    expect(error(t, { tags: proxy }).fields).toEqual(["tag"]);
+    expect(error(t, { tags: [new Proxy(["a"], { get() { throw new Error("boom"); } })] }).fields).toEqual(["tag"]);
+    expect(error(t, { tags: Array(1_000_000).fill(["a"]) }).fields).toEqual(["tag"]);
+  });
+});

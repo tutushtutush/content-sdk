@@ -194,4 +194,12 @@ describe("fetchPage: q (search)", () => {
     expect(calls).toHaveLength(1);
     expect(result).toMatchObject({ ok: false, error: { kind: "bad_query", status: 422, fields: ["q"], serviceMessage: "q must contain at least one word" } });
   });
+
+  it("gives bad_query naming tag when the service refuses repeated tags, with no retry (an older service, spec 011)", async () => {
+    const body = { error: { code: "invalid", message: "request is not valid", details: { fields: [{ field: "tag", message: "tag must be given once" }] } } };
+    const { fn, calls } = fakeFetch(422, body);
+    const result = await fetchPage(target, { tags: [["a"], ["b"]] }, { fetch: fn });
+    expect(calls).toHaveLength(1);
+    expect(result).toMatchObject({ ok: false, error: { kind: "bad_query", status: 422, fields: ["tag"] } });
+  });
 });
