@@ -84,4 +84,36 @@ describe("paging", () => {
     const result = await fetchPage(target, { cursor: "old" }, { fetch: fake });
     expect(result).toMatchObject({ ok: false, error: { kind: "bad_query", fields: ["cursor"] } });
   });
+
+  it("pages groups by passing the same groups and the cursor, both unchanged, and remembers nothing (spec 011)", async () => {
+    const urls: string[] = [];
+    const fake = (async (url: string) => {
+      urls.push(url);
+      const cursor = new URL(url).searchParams.get("cursor");
+      const body = cursor === null ? { items: [item("1")], next_cursor: "g1" } : { items: [item("2")], next_cursor: null };
+      return { status: 200, text: async () => JSON.stringify(body) };
+    }) as unknown as typeof fetch;
+    const tags = [["place:none", "place:city:x"], ["cars"]];
+    const first = await fetchPage(target, { tags, limit: 1 }, { fetch: fake });
+    if (!first.ok) throw new Error("unexpected error");
+    await fetchPage(target, { tags, limit: 1, cursor: first.page.nextCursor ?? undefined }, { fetch: fake });
+    await fetchPage(target, { limit: 1 }, { fetch: fake });
+    const second = new URL(urls[1]).searchParams;
+    expect(second.getAll("tag")).toEqual(["place:none,place:city:x", "cars"]);
+    expect(second.get("cursor")).toBe("g1");
+    expect(new URL(urls[2]).searchParams.has("tag")).toBe(false);
+    expect(new URL(urls[2]).searchParams.has("cursor")).toBe(false);
+  });
+
+  it("gives bad_query naming cursor when the service refuses a cursor made for other groups, with no retry (spec 011)", async () => {
+    let count = 0;
+    const fake = (async () => {
+      count += 1;
+      const body = { error: { code: "invalid", message: "request is not valid", details: { fields: [{ field: "cursor", message: "cursor is not valid for these filters" }] } } };
+      return { status: 422, text: async () => JSON.stringify(body) };
+    }) as unknown as typeof fetch;
+    const result = await fetchPage(target, { tags: [["b"], ["a"]], cursor: "g1" }, { fetch: fake });
+    expect(result).toMatchObject({ ok: false, error: { kind: "bad_query", status: 422, fields: ["cursor"] } });
+    expect(count).toBe(1);
+  });
 });

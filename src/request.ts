@@ -3,6 +3,7 @@ import { isRecord } from "./guards";
 import type { DeliveryError, Query, Target } from "./types";
 
 const MAX_LIST_VALUES = 50;
+const MAX_TAG_GROUPS = 3;
 const MIN_LIMIT = 1;
 const MAX_LIMIT = 50;
 const MAX_CURSOR = 512;
@@ -36,6 +37,40 @@ function checkList(
     if (typeof v !== "string" || !accept(v)) return problem;
   }
   return values.length === 0 ? {} : { value: values.join(",") };
+}
+
+/**
+ * The `tag` values to send, one per group: a list of text is one group (as before), a list of lists is one
+ * group each. Empty groups are left out and only the rest count toward the limit (spec 011, R3). Reading
+ * the caller's value can throw (a getter, a proxy), which is a bad value, never a throw.
+ */
+function checkTags(tags: unknown): { values: string[] } | { error: DeliveryError } {
+  const problem = { error: badQuery({ fields: ["tag"] }) };
+  if (tags === undefined) return { values: [] };
+  try {
+    if (!Array.isArray(tags)) return problem;
+    // Indexed, not `every`: a hole in a sparse list is a bad value, not an empty group.
+    let lists = 0;
+    for (let i = 0; i < tags.length; i += 1) if (Array.isArray(tags[i])) lists += 1;
+    if (lists > 0) {
+      // A million empty groups still cost a million reads; nothing legitimate is this long.
+      if (tags.length > MAX_LIST_VALUES) return problem;
+      const values: string[] = [];
+      for (let i = 0; i < tags.length; i += 1) {
+        const group: unknown = tags[i];
+        if (!Array.isArray(group)) return problem;
+        const checked = checkList(group, "tag", (v) => TAG.test(v));
+        if ("error" in checked) return problem;
+        if (checked.value !== undefined) values.push(checked.value);
+      }
+      return values.length > MAX_TAG_GROUPS ? problem : { values };
+    }
+    const checked = checkList(tags, "tag", (v) => TAG.test(v));
+    if ("error" in checked) return problem;
+    return { values: checked.value === undefined ? [] : [checked.value] };
+  } catch {
+    return problem;
+  }
 }
 
 /** What a search text is checked for: text, and no more characters than the service takes. The service judges the words. */
@@ -97,9 +132,9 @@ export function buildRequestUrl(target: Target, query?: Query): Built {
     params.set("limit", String(q.limit));
   }
 
-  const tags = checkList(q.tags, "tag", (v) => TAG.test(v));
+  const tags = checkTags(q.tags);
   if ("error" in tags) return tags;
-  if (tags.value !== undefined) params.set("tag", tags.value);
+  for (const group of tags.values) params.append("tag", group);
 
   const languages = checkList(q.languages, "language", (v) => v.length >= 1 && v.length <= 16 && !v.includes(","));
   if ("error" in languages) return languages;

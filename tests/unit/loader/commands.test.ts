@@ -26,6 +26,21 @@ describe("makeFetchPage", () => {
     ]);
   });
 
+  it("passes tag groups in the query to the delivery client unchanged (spec 011)", async () => {
+    const { calls, method } = setup();
+    const query = { tags: [["place:none"], ["cars"]], limit: 5 };
+    await method("latest", query, () => {});
+    expect(calls[0]?.query).toBe(query);
+  });
+
+  it("gives a bad_query result for bad groups to the callback and throws nothing (spec 011)", async () => {
+    const bad: Result = { ok: false, error: { kind: "bad_query", message: "m", fields: ["tag"] } };
+    const { method } = setup(bad);
+    const seen: unknown[] = [];
+    await method("latest", { tags: [["a"], "b"] }, (r: unknown) => seen.push(r));
+    expect(seen).toEqual([bad]);
+  });
+
   it("passes q in the query to the delivery client unchanged", async () => {
     const { calls, method } = setup();
     const query = { q: "toyota corolla", limit: 5, cursor: "c" };

@@ -9,7 +9,14 @@ export interface Target {
 export interface Query {
   /** Whole number 1 to 50. */
   limit?: number;
-  tags?: string[];
+  /**
+   * Tags to narrow by. One list (`["cars", "for_sale"]`) matches items with any of them. A list of lists
+   * (`[["place:none", "place:city:x"], ["cars"]]`) is one group each: an item must match at least one tag of
+   * every group. At most 3 non-empty groups of 50 tags; empty groups are left out. Anything else, a mix of text
+   * and lists included, is a `bad_query` error naming `tag`, with no request. A cursor belongs to the groups in
+   * the order sent, so pass the same ones with it; the SDK keeps none.
+   */
+  tags?: string[] | string[][];
   languages?: string[];
   /** A `nextCursor` of an earlier page of the same placement and filters; passed through unchanged. */
   cursor?: string;

@@ -141,6 +141,18 @@ describe("the built browser file", () => {
     expect([sent[1].get("sort"), sent[1].get("cursor")]).toEqual(["oldest", "c"]);
   });
 
+  it("sends tag groups for a command queued before load and for a direct call after it (spec 011)", async () => {
+    const { urls, fn } = fakeFetch();
+    w.fetch = fn;
+    w.contentSdk = { q: [["fetchPage", "latest", { tags: [["place:none", "place:city:x"], ["cars"]] }, () => {}]] };
+    loadScript(GOOD);
+    await new Promise((r) => setTimeout(r, 20));
+    await w.contentSdk?.fetchPage?.("latest", { tags: [["a"], ["b"], ["c"]], cursor: "c" });
+    const sent = urls.map((u) => new URL(u).searchParams);
+    expect(sent[0].getAll("tag")).toEqual(["place:none,place:city:x", "cars"]);
+    expect(sent[1].getAll("tag")).toEqual(["a", "b", "c"]);
+  });
+
   it("answers a bad sort, queued or direct, with a bad_query result naming sort and no request", async () => {
     const { urls, fn } = fakeFetch();
     w.fetch = fn;
