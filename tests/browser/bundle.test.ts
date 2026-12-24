@@ -147,10 +147,13 @@ describe("the built browser file", () => {
     w.contentSdk = { q: [["fetchPage", "latest", { tags: [["place:none", "place:city:x"], ["cars"]] }, () => {}]] };
     loadScript(GOOD);
     await new Promise((r) => setTimeout(r, 20));
-    await w.contentSdk?.fetchPage?.("latest", { tags: [["a"], ["b"], ["c"]], cursor: "c" });
+    await w.contentSdk?.fetchPage?.("latest", { tags: [["a"], ["b"], ["c"], ["d"], ["e"]], cursor: "c" });
+    const six = await w.contentSdk?.fetchPage?.("latest", { tags: [["a"], ["b"], ["c"], ["d"], ["e"], ["f"]] });
+    expect(six).toMatchObject({ ok: false, error: { kind: "bad_query", fields: ["tag"] } });
+    expect(urls).toHaveLength(2);
     const sent = urls.map((u) => new URL(u).searchParams);
     expect(sent[0].getAll("tag")).toEqual(["place:none,place:city:x", "cars"]);
-    expect(sent[1].getAll("tag")).toEqual(["a", "b", "c"]);
+    expect(sent[1].getAll("tag")).toEqual(["a", "b", "c", "d", "e"]);
   });
 
   it("answers a bad sort, queued or direct, with a bad_query result naming sort and no request", async () => {

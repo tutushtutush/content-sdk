@@ -265,6 +265,11 @@ describe("buildRequestUrl: tag groups (spec 011)", () => {
     expect(tagsOf([["b", "a"]])).toEqual(["b,a"]);
   });
 
+  it("sends four and five groups, in the order given (spec 012)", () => {
+    expect(tagsOf([["d"], ["c"], ["b"], ["a"]])).toEqual(["d", "c", "b", "a"]);
+    expect(tagsOf([["e"], ["d"], ["c"], ["b"], ["a"]])).toEqual(["e", "d", "c", "b", "a"]);
+  });
+
   it("sends one group the same address as a plain list, which is the 0.9.0 address", () => {
     expect(url(t, { tags: [["a", "b"]] }).href).toBe(url(t, { tags: ["a", "b"] }).href);
     expect(url(t, { tags: ["cars", "for_sale"] }).search).toBe("?tag=cars%2Cfor_sale");
@@ -283,8 +288,8 @@ describe("buildRequestUrl: tag groups (spec 011)", () => {
 
   it("leaves empty groups out, and counts only the groups it sends", () => {
     expect(tagsOf([["a"], [], ["b"]])).toEqual(["a", "b"]);
-    expect(tagsOf([["a"], [], ["b"], ["c"]])).toEqual(["a", "b", "c"]);
-    expect(error(t, { tags: [["a"], ["b"], ["c"], ["d"]] }).fields).toEqual(["tag"]);
+    expect(tagsOf([["a"], [], ["b"], ["c"], [], ["d"], ["e"]])).toEqual(["a", "b", "c", "d", "e"]);
+    expect(error(t, { tags: [["a"], ["b"], ["c"], ["d"], ["e"], ["f"]] }).fields).toEqual(["tag"]);
   });
 
   it("holds the list of groups to 50 entries, empty or not (a size guard)", () => {

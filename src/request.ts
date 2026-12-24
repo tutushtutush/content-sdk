@@ -3,7 +3,7 @@ import { isRecord } from "./guards";
 import type { DeliveryError, Query, Target } from "./types";
 
 const MAX_LIST_VALUES = 50;
-const MAX_TAG_GROUPS = 3;
+const MAX_TAG_GROUPS = 5;
 const MIN_LIMIT = 1;
 const MAX_LIMIT = 50;
 const MAX_CURSOR = 512;
