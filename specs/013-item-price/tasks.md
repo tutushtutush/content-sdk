@@ -56,3 +56,8 @@ T001, then T002, T003, T005, T007, T007a, T008 (tests, see them fail), then T004
 ## Implementation strategy
 
 All three stories are P1 and small; one pull request. MVP is US1 plus US3 (filter and show), US2 follows in the same branch.
+
+## Phase 6: Convergence
+
+- [ ] T015 In `src/types.ts` reword the `sort` comment to name all five words and say the two price sorts need `currency` and return only items priced in it, per FR-004 and FR-008 (partial)
+- [ ] T016 In `src/types.ts` say in the `currency`, `price_min` and `price_max` comments that a cursor belongs to the sort, the currency and the range that made it, so the caller passes the same ones with it, per FR-008 (partial)
