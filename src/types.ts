@@ -27,8 +27,9 @@ export interface Query {
    */
   q?: string;
   /**
-   * The order of the page: `popular`, `newest` or `oldest`, in lower case; anything else (an empty text
-   * included) is a `bad_query` error naming `sort`, with no request. Without it the service keeps its own
+   * The order of the page: `popular`, `newest`, `oldest`, `price_asc` or `price_desc`, in lower case; the
+   * two price sorts order by price, then newest, inside one `currency` (required, else a `bad_query` error
+   * naming `currency`) and return only items priced in it. Anything else (an empty text included) is a `bad_query` error naming `sort`, with no request. Without it the service keeps its own
    * order (newest first, best match first with `q`) and the SDK adds none. A cursor belongs to the order and
    * the `q` that made it, so pass the same ones with it. With `q` and a `sort` only the matches come back,
    * in that order. A `popular` list is ranked as of its first page, and a change in an item's view count
@@ -40,16 +41,17 @@ export interface Query {
    * text included, is a `bad_query` error naming `currency`, with no request. The SDK holds no list of
    * currencies and never converts. Needed by `price_min`, `price_max` and the two price sorts. The service
    * reserves these three names: a service that has not taken content-api spec 053 ignores them (items
-   * come back unfiltered) and answers a price sort with `422` naming `sort`.
+   * come back unfiltered) and answers a price sort with `422` naming `sort`. A cursor belongs to the sort,
+   * the currency and the range that made it, so pass the same ones with it; the SDK keeps none.
    */
   currency?: string;
   /**
    * The lowest price to return, inclusive, in the smallest unit of `currency` (santim, cent): a whole
    * number of 0 to 1,000,000,000,000. Needs `currency` and must not exceed `price_max`; otherwise a
-   * `bad_query` error naming it (`price_min`), with no request.
+   * `bad_query` error naming it (`price_min`), with no request. A cursor belongs to the range that made it.
    */
   price_min?: number;
-  /** The highest price to return, inclusive; the same rules as `price_min`, naming `price_max`. */
+  /** The highest price to return, inclusive; the same rules as `price_min`, naming `price_max`, and a cursor belongs to the range that made it. */
   price_max?: number;
 }
 
