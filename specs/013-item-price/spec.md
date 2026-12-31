@@ -17,7 +17,6 @@
 ### Session 2026-12-31
 
 - Q: Should an item with no `price` member read as `null`, or refuse the page as `contract_mismatch`? → A: It reads as `null` (owner: yes to the recommendation), so the new SDK works against a service not yet on content-api spec 053.
-
 - Q: A `price` with a member besides `amount_minor` and `currency`: refuse the page, or ignore the extra? → A: Ignore it (owner, 2026-12-31): only the two known members are copied, so a later member such as a price kind does not break pages on this version.
 
 ## User Scenarios & Testing *(mandatory)*
