@@ -1,5 +1,6 @@
 import { isRecord } from "./guards";
-import type { Image, Item, Page } from "./types";
+import { isAmount, isCurrency } from "./price";
+import type { Image, Item, Page, Price } from "./types";
 
 export type Parsed = { page: Page } | { problem: string };
 
@@ -24,10 +25,21 @@ function parseViewCount(value: unknown): number | null {
   return value === 0 ? 0 : value;
 }
 
+// No price (`null`) and a service that does not send one yet (content-api before spec 053) both read as
+// `null`. A price is built from its two members only, so a member added later never reaches the result.
+// Returns `undefined` for a price that is not valid.
+function parsePrice(value: unknown): Price | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (!isRecord(value)) return undefined;
+  const { amount_minor, currency } = value;
+  if (!isAmount(amount_minor) || !isCurrency(currency)) return undefined;
+  return { amount_minor: amount_minor === 0 ? 0 : amount_minor, currency };
+}
+
 // Built field by field, so nothing the service adds (or names `__proto__`) reaches the result.
 function parseItem(value: unknown): Item | string {
   if (!isRecord(value)) return "an item is not an object";
-  const { id, platform, title, description, language, tags, images, created_at, url, view_count } = value;
+  const { id, platform, title, description, language, tags, images, created_at, url, view_count, price } = value;
 
   for (const [name, text] of Object.entries({ id, platform, title, description, language, created_at })) {
     if (typeof text !== "string") return `item ${name} is not text`;
@@ -49,6 +61,9 @@ function parseItem(value: unknown): Item | string {
   const viewCount = parseViewCount(view_count);
   if (viewCount === null) return "item view_count is not a whole number of 0 or more";
 
+  const parsedPrice = parsePrice(price);
+  if (parsedPrice === undefined) return "item price is not null and not an amount_minor with a three-letter currency";
+
   return {
     id: id as string,
     platform: platform as string,
@@ -60,6 +75,7 @@ function parseItem(value: unknown): Item | string {
     created_at: created_at as string,
     url: url as string | null,
     view_count: viewCount,
+    price: parsedPrice,
   };
 }
 

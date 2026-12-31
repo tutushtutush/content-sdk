@@ -74,7 +74,7 @@ describe("makeFetchPage", () => {
   });
 
   it("hands a page whose items carry view_count to the callback and the promise as the very object it got", async () => {
-    const item = { id: "a", platform: "p", title: "t", description: "d", language: "am", tags: [], images: [], created_at: "2026-11-13T08:00:00.000Z", url: null, view_count: 1204 };
+    const item = { id: "a", platform: "p", title: "t", description: "d", language: "am", tags: [], images: [], created_at: "2026-11-13T08:00:00.000Z", url: null, view_count: 1204, price: null };
     const counted: Result = { ok: true, page: { items: [item], nextCursor: null } };
     const { method } = setup(counted);
     const seen: unknown[] = [];

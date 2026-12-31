@@ -156,6 +156,23 @@ describe("the built browser file", () => {
     expect(sent[1].getAll("tag")).toEqual(["a", "b", "c", "d", "e"]);
   });
 
+  it("sends the price words for a command queued before load and for a direct call, and reads a price (spec 013)", async () => {
+    const { urls, fn } = fakeFetch();
+    w.fetch = fn;
+    w.contentSdk = { q: [["fetchPage", "latest", { currency: "ETB", price_min: 100, price_max: 500, sort: "price_asc" }, () => {}]] };
+    loadScript(GOOD);
+    await new Promise((r) => setTimeout(r, 20));
+    await w.contentSdk?.fetchPage?.("latest", { currency: "USD", price_max: 9, sort: "price_desc" });
+    const noCurrency = await w.contentSdk?.fetchPage?.("latest", { sort: "price_asc" });
+    const badBound = await w.contentSdk?.fetchPage?.("latest", { currency: "ETB", price_min: 1.5 });
+    expect(noCurrency).toMatchObject({ ok: false, error: { kind: "bad_query", fields: ["currency"] } });
+    expect(badBound).toMatchObject({ ok: false, error: { kind: "bad_query", fields: ["price_min"] } });
+    expect(urls).toHaveLength(2);
+    const sent = urls.map((u) => new URL(u).searchParams);
+    expect([sent[0].get("currency"), sent[0].get("price_min"), sent[0].get("price_max"), sent[0].get("sort")]).toEqual(["ETB", "100", "500", "price_asc"]);
+    expect([sent[1].get("currency"), sent[1].get("price_max"), sent[1].get("sort")]).toEqual(["USD", "9", "price_desc"]);
+  });
+
   it("answers a bad sort, queued or direct, with a bad_query result naming sort and no request", async () => {
     const { urls, fn } = fakeFetch();
     w.fetch = fn;

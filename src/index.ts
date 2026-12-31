@@ -1,7 +1,7 @@
 import { createLibrary } from "./events/library";
 
 export { fetchPage } from "./fetch-page";
-export type { Target, Query, Options, Result, Page, Item, Image, DeliveryError, ErrorKind, ReportTarget, ViewOptions } from "./types";
+export type { Target, Query, Options, Result, Page, Item, Price, Image, DeliveryError, ErrorKind, ReportTarget, ViewOptions } from "./types";
 
 const library = createLibrary(globalThis as never);
 

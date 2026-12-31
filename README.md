@@ -62,7 +62,32 @@ for (;;) {
 
 ### An item and its view count
 
-Each item is plain data with these fields: `id`, `platform`, `title`, `description`, `language`, `tags`, `images` (each with a `url`), `created_at`, `url` (the poster's own link out of the post, or `null`) and `view_count`.
+Each item is plain data with these fields: `id`, `platform`, `title`, `description`, `language`, `tags`, `images` (each with a `url`), `created_at`, `url` (the poster's own link out of the post, or `null`), `view_count` and `price`.
+
+### Price
+
+`price` is `null` when the item has none, or `{ amount_minor, currency }`: `amount_minor` is a whole number of the currency's smallest unit (santim, cent; `150000` ETB santim is 1,500.00 birr), 0 to 1,000,000,000,000, and `0` means free, which is not the same as `null`. `currency` is three capital letters (`"ETB"`). The SDK passes both on as the service sent them: **it never converts, rounds or formats money**, and it holds no list of currencies; how an amount is shown is yours.
+
+- **A missing `price` reads as `null`**, so this version works against a service that does not send prices yet.
+- **A `price` that is present but not valid** (a text or fractional or negative or too large amount, a currency that is not three capital letters, a missing member) refuses the whole page as `contract_mismatch`. A member besides the two is ignored, and never reaches the result.
+
+To narrow or order by price, give a `currency` and, if you like, a range (amounts in the same smallest unit):
+
+```ts
+const cheap = await fetchPage(target, { currency: "ETB", price_min: 100000, price_max: 500000, sort: "price_asc" });
+```
+
+| Option | Rule |
+|---|---|
+| `currency` | three capital letters; only items priced in it come back, and items with no price do not |
+| `price_min`, `price_max` | whole numbers of 0 to 1,000,000,000,000, inclusive; each needs `currency`; `price_min` must not exceed `price_max` |
+| `sort: "price_asc"` or `"price_desc"` | cheapest or dearest first, then newest; needs `currency` |
+
+- **A bad value is a `bad_query` error naming it, without a request**: `currency` (an empty text included), `price_min`, `price_max` (a bound without `currency` names the bound, a minimum above the maximum names `price_min`), or a price sort without `currency` (names `currency`).
+- **A cursor belongs to the sort, the currency and the range that made it.** Pass the same ones while paging; the SDK keeps none.
+- **The three names are reserved in the service** from its spec 053: it used to ignore them and now refuses a malformed value. A service that has not taken spec 053 ignores them (items come back unfiltered) and answers a price sort with `422` naming `sort`.
+- With `q` and a price sort, the service only filters by the words and orders by price.
+
 
 ```ts
 for (const item of result.page.items) {
@@ -111,13 +136,14 @@ The script tag takes the same option: `window.contentSdk.fetchPage("latest", { t
 
 ### Sort
 
-Add `sort` to choose the order of a page, per call. It takes one of three values, in lower case:
+Add `sort` to choose the order of a page, per call. It takes one of five values, in lower case (the two price sorts are described under Price):
 
 | `sort` | Order |
 |---|---|
 | `"popular"` | the most viewed first, with older items counting for less (a home page of popular posts from any category) |
 | `"newest"` | newest first |
 | `"oldest"` | oldest first |
+| `"price_asc"`, `"price_desc"` | by price inside one `currency`, see Price |
 
 ```ts
 // a home page of popular posts, and a search page that keeps the service's own order
@@ -142,7 +168,7 @@ The script tag takes the same option: `window.contentSdk.fetchPage("latest", { s
 |---|---|
 | `unknown_placement` | 404: the platform or placement does not exist or is switched off |
 | `origin_not_allowed` | 403: the page's origin is not allowed for the platform |
-| `bad_query` | 422, or the SDK refused limit, tags (a bad list or group), languages, q, sort or cursor before sending; `fields` names them |
+| `bad_query` | 422, or the SDK refused limit, tags (a bad list or group), languages, q, currency, price_min, price_max, sort or cursor before sending; `fields` names them |
 | `unavailable` | any other status (500, 503, ...) |
 | `network` | the request failed or was cancelled (`aborted: true` when your signal cancelled it) |
 | `contract_mismatch` | a 200 answer that does not match the contract |

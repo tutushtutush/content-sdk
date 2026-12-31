@@ -34,7 +34,23 @@ export interface Query {
    * in that order. A `popular` list is ranked as of its first page, and a change in an item's view count
    * between two pages can repeat or skip an item.
    */
-  sort?: "popular" | "newest" | "oldest";
+  sort?: "popular" | "newest" | "oldest" | "price_asc" | "price_desc";
+  /**
+   * Only items priced in this currency: exactly three capital letters (`"ETB"`); anything else, an empty
+   * text included, is a `bad_query` error naming `currency`, with no request. The SDK holds no list of
+   * currencies and never converts. Needed by `price_min`, `price_max` and the two price sorts. The service
+   * reserves these three names: a service that has not taken content-api spec 053 ignores them (items
+   * come back unfiltered) and answers a price sort with `422` naming `sort`.
+   */
+  currency?: string;
+  /**
+   * The lowest price to return, inclusive, in the smallest unit of `currency` (santim, cent): a whole
+   * number of 0 to 1,000,000,000,000. Needs `currency` and must not exceed `price_max`; otherwise a
+   * `bad_query` error naming it (`price_min`), with no request.
+   */
+  price_min?: number;
+  /** The highest price to return, inclusive; the same rules as `price_min`, naming `price_max`. */
+  price_max?: number;
 }
 
 export interface Options {
@@ -46,6 +62,16 @@ export interface Options {
 
 export interface Image {
   url: string;
+}
+
+/**
+ * An item's price: a whole number of the currency's smallest unit (`150000` santim is 1,500.00 birr; `0`
+ * is free) and the currency's three capital letters. The SDK passes both on as sent: it never converts,
+ * rounds or formats money, and the platform decides how to show it.
+ */
+export interface Price {
+  amount_minor: number;
+  currency: string;
 }
 
 /** One item as the service delivers it. All text is untrusted. */
@@ -67,6 +93,12 @@ export interface Item {
    * no valid `view_count` is refused as `contract_mismatch`.
    */
   view_count: number;
+  /**
+   * What the item costs, or `null` when it has no price (an item with no price at all, or one from a
+   * service that does not send prices yet). `0` is free, which is not the same as `null`. A price that is
+   * present but not valid refuses the whole page as `contract_mismatch`; a member besides the two is ignored.
+   */
+  price: Price | null;
 }
 
 export interface Page {

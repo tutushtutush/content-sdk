@@ -33,7 +33,7 @@ describe("fetchPage: sort", () => {
     if (!result.ok) throw new Error("unexpected error");
     expect(result.page.items.map((i) => i.id)).toEqual(["a", "b"]);
     // The item's fields: no score (the service's view_count is returned since feature 007).
-    for (const shown of result.page.items) expect(Object.keys(shown).sort()).toEqual(["created_at", "description", "id", "images", "language", "platform", "tags", "title", "url", "view_count"]);
+    for (const shown of result.page.items) expect(Object.keys(shown).sort()).toEqual(["created_at", "description", "id", "images", "language", "platform", "price", "tags", "title", "url", "view_count"]);
   });
 
   it("sends no sort without one, and the SDK adds no default", async () => {
