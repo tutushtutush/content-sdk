@@ -69,6 +69,7 @@ Each item is plain data with these fields: `id`, `platform`, `title`, `descripti
 `price` is `null` when the item has none, or `{ amount_minor, currency }`: `amount_minor` is a whole number of the currency's smallest unit (santim, cent; `150000` ETB santim is 1,500.00 birr), 0 to 1,000,000,000,000, and `0` means free, which is not the same as `null`. `currency` is three capital letters (`"ETB"`). The SDK passes both on as the service sent them: **it never converts, rounds or formats money**, and it holds no list of currencies; how an amount is shown is yours.
 
 - **A missing `price` reads as `null`**, so this version works against a service that does not send prices yet.
+- **`Item.price` is a required member of the `Item` type** (as `view_count` is): code that builds an `Item` by hand, such as a test double, needs `price: null` after upgrading to 0.12.0.
 - **A `price` that is present but not valid** (a text or fractional or negative or too large amount, a currency that is not three capital letters, a missing member) refuses the whole page as `contract_mismatch`. A member besides the two is ignored, and never reaches the result.
 
 To narrow or order by price, give a `currency` and, if you like, a range (amounts in the same smallest unit):

@@ -99,7 +99,7 @@ function checkSort(value: unknown): { value?: string } | { error: DeliveryError 
  * is the one reported, as one field: a bad value names itself, then a bound without a currency names the
  * bound, then a minimum above the maximum names `price_min`. An empty currency is a mistake, not "not given".
  */
-function checkPrice(q: Query): { pairs: Array<[string, string]> } | { error: DeliveryError } {
+function checkPrice(q: Query): { pairs: Array<[string, string]>; currency?: string } | { error: DeliveryError } {
   const { currency, price_min: min, price_max: max } = q;
   const bad = (name: string) => ({ error: badQuery({ fields: [name] }) });
   if (currency !== undefined && !isCurrency(currency)) return bad("currency");
@@ -114,7 +114,7 @@ function checkPrice(q: Query): { pairs: Array<[string, string]> } | { error: Del
   // `-0` is sent as 0.
   if (min !== undefined) pairs.push(["price_min", String(min === 0 ? 0 : min)]);
   if (max !== undefined) pairs.push(["price_max", String(max === 0 ? 0 : max)]);
-  return { pairs };
+  return { pairs, currency };
 }
 
 export type Base = { origin: string; prefix: string; platformId: string } | { error: DeliveryError };
@@ -176,7 +176,7 @@ export function buildRequestUrl(target: Target, query?: Query): Built {
   const order = checkSort(q.sort);
   if ("error" in order) return order;
   // A price sort is ordered inside one currency; the service refuses it without one, so no request is sent.
-  if (order.value !== undefined && PRICE_SORTS.includes(order.value) && q.currency === undefined) {
+  if (order.value !== undefined && PRICE_SORTS.includes(order.value) && price.currency === undefined) {
     return { error: badQuery({ fields: ["currency"] }) };
   }
   if (order.value !== undefined) params.set("sort", order.value);
