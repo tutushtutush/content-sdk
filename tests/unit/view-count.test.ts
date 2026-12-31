@@ -23,7 +23,7 @@ describe("parsePage: view_count", () => {
     const parsed = parsePage(page(1204, 0, 7));
     if (!("page" in parsed)) throw new Error("expected a page");
     expect(parsed.page.items.map((item) => [item.id, item.view_count])).toEqual([["item-0", 1204], ["item-1", 0], ["item-2", 7]]);
-    expect(Object.keys(parsed.page.items[0] ?? {}).sort()).toEqual(["created_at", "description", "id", "images", "language", "platform", "tags", "title", "url", "view_count"]);
+    expect(Object.keys(parsed.page.items[0] ?? {}).sort()).toEqual(["created_at", "description", "id", "images", "language", "platform", "price", "tags", "title", "url", "view_count"]);
   });
 
   it("returns -0 as 0, and does not take 0 for missing", () => {

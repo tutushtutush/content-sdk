@@ -2,6 +2,7 @@
 //   specs/009-public-delivery-endpoint/contracts/delivery-v1.md  (answer example, errors)
 //   specs/010-item-link-out/contracts/item-url.md                (item url)
 //   specs/019-item-view-counts/contracts/delivery-v1-delta.md    (item view_count)
+//   specs/053-item-price/contracts/price-api.md                  (item price)
 
 export const exampleItem = {
   id: "item-1",
@@ -14,6 +15,7 @@ export const exampleItem = {
   created_at: "2026-11-13T08:00:00.000Z",
   url: "https://listings.example.com/posts/item-1",
   view_count: 1204,
+  price: null,
 };
 
 export const examplePage = { items: [exampleItem], next_cursor: null };

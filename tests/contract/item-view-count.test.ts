@@ -5,14 +5,14 @@ import { exampleItem, fakeFetch, target } from "./fixtures/delivery-v1";
 // item carries view_count, a whole number of 0 or more, always present and never null, 0 when the item has
 // not been viewed, raw, the same for every placement, and no other count is returned.
 
-const KEYS = ["created_at", "description", "id", "images", "language", "platform", "tags", "title", "url", "view_count"];
+const KEYS = ["created_at", "description", "id", "images", "language", "platform", "price", "tags", "title", "url", "view_count"];
 
 describe("item view_count contract (content-api spec 019)", () => {
   it("Answers: the delta's item example is read as an item and returned with its count", async () => {
     const delta = { id: "52fcb106-d6e7-4b92-b4b7-88315cfcbe58", platform: "listings", title: "Toyota Corolla 2012", description: "Clean car", language: "am", tags: ["cars", "for_sale"], images: [{ url: "https://images.example.com/post-images/a.jpg" }], created_at: "2026-11-13T08:00:00.000Z", url: "https://listings.example.com/posts/x", view_count: 1204 };
     const { fn } = fakeFetch(200, { items: [delta], next_cursor: null });
     const result = await fetchPage(target, undefined, { fetch: fn });
-    expect(result).toEqual({ ok: true, page: { items: [delta], nextCursor: null } });
+    expect(result).toEqual({ ok: true, page: { items: [{ ...delta, price: null }], nextCursor: null } });
   });
 
   it("Answers: the count is on every item of a page, and the item has exactly the contract's fields", async () => {
