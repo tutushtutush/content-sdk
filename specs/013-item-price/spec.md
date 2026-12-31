@@ -68,7 +68,7 @@ A platform developer reads each item's price from the page and shows it.
 1. **Given** an item with `price` of `{ amount_minor, currency }`, **When** the page is read, **Then** the item carries both, with `amount_minor` a whole number of 0 to 1,000,000,000,000 and `currency` three capital letters.
 2. **Given** an item with `price` of `null`, **When** the page is read, **Then** the item's price is `null`; `0` is free and is not the same as `null`.
 3. **Given** a price that is not null and not exactly that object (a text amount, a fraction, a negative, a too-large number, a lower-case currency, a missing member), **When** the page is read, **Then** the whole page is refused as `contract_mismatch`, as for a bad `view_count`.
-4. **Given** an item with no `price` member at all, **When** the page is read, **Then** the item's price is `null` and the page is read; a missing `price` is not an error, unlike a missing `view_count`, so the new SDK works against a service that has not taken content-api spec 053 yet.
+4. **Given** an item with no `price` member at all, **When** the page is read, **Then** the item's price is `null`; a missing `price` is not an error, unlike a missing `view_count`, so the new SDK works against a service that has not taken content-api spec 053 yet.
 
 ---
 
